@@ -85,7 +85,7 @@ class Book extends Model
             return [''];
         }
 
-        return array_map('trim', str_split($content, self::CHARS_PER_PAGE));
+        return array_map('trim', mb_str_split($content, self::CHARS_PER_PAGE));
     }
 
     public function getTotalPagesAttribute(): int

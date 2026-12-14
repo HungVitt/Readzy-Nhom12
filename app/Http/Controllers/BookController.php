@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Book;
 use App\Models\Category;
+use App\Support\DocxTextExtractor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -60,7 +61,7 @@ class BookController extends Controller
             'category_id' => ['nullable', 'exists:categories,id'],
             'description' => ['nullable', 'string'],
             'content' => ['nullable', 'string', 'required_without:story_file'],
-            'story_file' => ['nullable', 'file', 'mimes:doc,docx,pdf', 'max:20480', 'required_without:content'],
+            'story_file' => ['nullable', 'file', 'mimes:docx', 'max:20480', 'required_without:content'],
             'cover' => ['nullable', 'image', 'max:2048'],
         ]);
 
@@ -69,7 +70,23 @@ class BookController extends Controller
         }
 
         if ($request->hasFile('story_file')) {
-            $data['story_file_path'] = $request->file('story_file')->store('stories', 'public');
+            $file = $request->file('story_file');
+
+            // Doc chu tu file Word luu vao DB de trang doc hien thi duoc
+            // (file tren host khong luu lau dai nen khong the doc lai tu file)
+            if (blank($data['content'] ?? null)) {
+                $text = DocxTextExtractor::extract($file->getRealPath());
+
+                if ($text === null) {
+                    return back()->withInput()->withErrors([
+                        'story_file' => 'Không đọc được nội dung từ tệp này. Hãy kiểm tra tệp .docx có chữ, hoặc dán nội dung vào ô bên trên.',
+                    ]);
+                }
+
+                $data['content'] = $text;
+            }
+
+            $data['story_file_path'] = $file->store('stories', 'public');
         }
         $data['status'] = 'pending';
         $data['submitted_by'] = $request->user()->id;

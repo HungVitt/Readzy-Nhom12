@@ -50,11 +50,11 @@
             <div>
                 <label class="label">Dán nội dung truyện</label>
                 <textarea name="content" rows="10" class="input font-serif" placeholder="Dán nội dung truyện tại đây...">{{ old('content') }}</textarea>
-                <p class="hint">Có thể dán nội dung truyện hoặc tải lên tệp Word/PDF bên dưới (tối đa 20 MB).</p>
+                <p class="hint">Có thể dán nội dung truyện hoặc tải lên tệp Word (.docx) bên dưới, hệ thống sẽ tự lấy chữ trong tệp (tối đa 20 MB).</p>
             </div>
             <div>
-                <label class="label">Tệp truyện (Word hoặc PDF)</label>
-                <input type="file" name="story_file" accept=".doc,.docx,.pdf,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="block w-full rounded-xl bg-stone-50 text-sm text-stone-600 ring-1 ring-inset ring-stone-200 file:mr-4 file:cursor-pointer file:rounded-xl file:border-0 file:bg-brand-50 file:px-4 file:py-2.5 file:text-sm file:font-semibold file:text-brand-700 hover:file:bg-brand-100">
+                <label class="label">Tệp truyện (Word .docx)</label>
+                <input type="file" name="story_file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="block w-full rounded-xl bg-stone-50 text-sm text-stone-600 ring-1 ring-inset ring-stone-200 file:mr-4 file:cursor-pointer file:rounded-xl file:border-0 file:bg-brand-50 file:px-4 file:py-2.5 file:text-sm file:font-semibold file:text-brand-700 hover:file:bg-brand-100">
                 @error('story_file') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
             </div>
         </div>

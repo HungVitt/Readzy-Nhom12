@@ -6,6 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Book;
 use App\Models\Category;
 use Illuminate\Http\Request;
+use PhpOffice\PhpWord\IOFactory;
+use PhpOffice\PhpWord\Element\Text;
+use PhpOffice\PhpWord\Element\TextRun;
+use PhpOffice\PhpWord\Element\Table;
+use Illuminate\Validation\ValidationException;
 
 class BookController extends Controller
 {
@@ -34,10 +39,15 @@ class BookController extends Controller
     public function store(Request $request)
     {
         $data = $this->validateData($request);
+       if ($request->hasFile('story_file')) {
+          $file = $request->file('story_file');
 
-        if ($request->hasFile('story_file')) {
-            $data['story_file_path'] = $request->file('story_file')->store('stories', 'public');
-        }
+    if ($file->getClientOriginalExtension() === 'docx') {
+        $data['content'] = $this->extractWordContent($file->getPathname());
+    }
+
+    $data['story_file_path'] = $file->store('stories', 'public');
+}
         if ($request->hasFile('cover')) {
             $data['cover_path'] = $request->file('cover')->store('covers', 'public');
         }
@@ -61,10 +71,15 @@ class BookController extends Controller
     public function update(Request $request, Book $book)
     {
         $data = $this->validateData($request);
+         if ($request->hasFile('story_file')) {
+           $file = $request->file('story_file');
 
-        if ($request->hasFile('story_file')) {
-            $data['story_file_path'] = $request->file('story_file')->store('stories', 'public');
-        }
+        if ($file->getClientOriginalExtension() === 'docx') {
+             $data['content'] = $this->extractWordContent($file->getPathname());
+    }
+
+    $data['story_file_path'] = $file->store('stories', 'public');
+}
         if ($request->hasFile('cover')) {
             $data['cover_path'] = $request->file('cover')->store('covers', 'public');
         }
@@ -120,4 +135,76 @@ class BookController extends Controller
             'cover' => ['nullable', 'image', 'max:2048'],
         ]);
     }
+    private function extractWordContent(string $path): string
+{
+    try {
+        $phpWord = IOFactory::load($path);
+
+        $content = [];
+
+        foreach ($phpWord->getSections() as $section) {
+            foreach ($section->getElements() as $element) {
+                $text = $this->extractElementText($element);
+
+                if (trim($text) !== '') {
+                    $content[] = $text;
+                }
+            }
+        }
+
+        $result = trim(implode("\n\n", $content));
+
+        if ($result === '') {
+            throw new \RuntimeException('File Word không có nội dung văn bản.');
+        }
+
+        return $result;
+
+    } catch (\Throwable $e) {
+        throw ValidationException::withMessages([
+            'story_file' => 'Không thể đọc nội dung file Word: ' . $e->getMessage(),
+        ]);
+    }
+}
+
+private function extractElementText($element): string
+{
+    if ($element instanceof Text) {
+        return $element->getText();
+    }
+
+    if ($element instanceof TextRun) {
+        $result = '';
+
+        foreach ($element->getElements() as $child) {
+            $result .= $this->extractElementText($child);
+        }
+
+        return $result;
+    }
+
+    if ($element instanceof Table) {
+        $rows = [];
+
+        foreach ($element->getRows() as $row) {
+            $cells = [];
+
+            foreach ($row->getCells() as $cell) {
+                $cellText = [];
+
+                foreach ($cell->getElements() as $child) {
+                    $cellText[] = $this->extractElementText($child);
+                }
+
+                $cells[] = implode(' ', $cellText);
+            }
+
+            $rows[] = implode(' | ', $cells);
+        }
+
+        return implode("\n", $rows);
+    }
+
+    return '';
+}
 }

@@ -14,9 +14,8 @@ class ReadingController extends Controller
      */
     public function read(Request $request, Book $book, ?int $page = null)
     {
-        if ($book->status !== 'approved') {
-            abort(404);
-        }
+        // Sach chua duyet: chi admin hoac chinh nguoi gui moi doc duoc
+        abort_unless($book->isViewableBy($request->user()), 404);
 
         $totalPages = $book->total_pages;
 
@@ -50,6 +49,8 @@ class ReadingController extends Controller
      */
     public function updateProgress(Request $request, Book $book)
     {
+        abort_unless($book->isViewableBy($request->user()), 404);
+
         $data = $request->validate([
             'current_page' => ['required', 'integer', 'min:1'],
         ]);

@@ -32,13 +32,7 @@ class BookController extends Controller
     public function show(Book $book)
     {
         // Neu sach chua duoc duyet: chi admin hoac chinh nguoi gui moi xem duoc
-        if ($book->status !== 'approved') {
-            $user = auth()->user();
-            $isOwner = $user && $user->id === $book->submitted_by;
-            if (! $user || (! $user->isAdmin() && ! $isOwner)) {
-                abort(404);
-            }
-        }
+        abort_unless($book->isViewableBy(auth()->user()), 404);
 
         $progress = $book->progressFor(auth()->user());
         $book->load(['reviews.user']);

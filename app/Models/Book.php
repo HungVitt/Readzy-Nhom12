@@ -45,6 +45,18 @@ class Book extends Model
         return $this->hasMany(ReadingProgress::class);
     }
 
+    /**
+     * Sach da duyet: ai cung xem duoc. Chua duyet: chi admin hoac nguoi gui.
+     */
+    public function isViewableBy(?User $user): bool
+    {
+        if ($this->status === 'approved') {
+            return true;
+        }
+
+        return $user && ($user->isAdmin() || $user->id === $this->submitted_by);
+    }
+
     public function scopeApproved($query)
     {
         return $query->where('status', 'approved');
